@@ -63,11 +63,26 @@ jobs:
       - name: Build
         env:
           # Public PostHog ingest key; set the org/repo Actions variable to enable, unset = analytics off.
-          VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
+          # Only default-branch runs get it, so preview deployments never send to the production project.
+          # Events without a repository payload (such as schedule) fall back to main.
+          VITE_POSTHOG_KEY: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch || 'main') && vars.VITE_POSTHOG_KEY || '' }}
+          # Optional ingest host override; unset = each app's default.
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
           BUILD_ARGS: ${{ inputs.build-args }}
         run: |
           node <<'NODE'
           const { spawnSync } = require("node:child_process");
+
+          // Vite exposes empty VITE_* variables as "", which defeats `??` fallbacks; drop them instead.
+          for (const name of ["VITE_POSTHOG_KEY", "VITE_POSTHOG_HOST"]) {
+            const value = process.env[name]?.trim();
+            if (value) {
+              process.env[name] = value;
+            } else {
+              delete process.env[name];
+            }
+          }
+          console.log(`PostHog analytics: ${process.env.VITE_POSTHOG_KEY ? "enabled" : "disabled"}`);
 
           let buildArgs;
           try {
