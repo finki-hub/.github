@@ -11,4 +11,6 @@ permissions:
 jobs:
   dependabot:
     uses: finki-hub/.github/.github/workflows/dependabot.yaml@main
-    secrets: inherit
+    secrets:
+      MERGE_APP_CLIENT_ID: ${{ secrets.MERGE_APP_CLIENT_ID }}
+      MERGE_APP_PRIVATE_KEY: ${{ secrets.MERGE_APP_PRIVATE_KEY }}
